@@ -33,7 +33,7 @@ func Connect(ctx context.Context, uri string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("db connect: %w", err)
 	}
-	cfg.MaxConns = 3
+	cfg.MaxConns = 2
 	// Release idle connections quickly so they don't sit against the limit.
 	cfg.MaxConnIdleTime = 30 * time.Second
 	// Safe behind PgBouncer in transaction mode: cache statement
