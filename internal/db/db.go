@@ -9,6 +9,7 @@ package db
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,7 +23,7 @@ func Connect(ctx context.Context, uri string) (*pgxpool.Pool, error) {
 	// instance with a hard 25-connection limit (dropped from 100,
 	// 2026-10-06 — see Dex-Backend's internal/db/db.go for the full
 	// rebalanced split: backend 10, matching-engine 6, bots 4, this
-	// service 4, 1 spare). Without an explicit MaxConns, pgxpool.New
+	// service 3). Without an explicit MaxConns, pgxpool.New
 	// defaults to max(4, NumCPU()) per process, unbounded relative to the
 	// shared limit on larger deploy hosts — this was previously completely
 	// uncapped, a real contributor to repeated pool-exhaustion errors
@@ -32,7 +33,9 @@ func Connect(ctx context.Context, uri string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("db connect: %w", err)
 	}
-	cfg.MaxConns = 4
+	cfg.MaxConns = 3
+	// Release idle connections quickly so they don't sit against the limit.
+	cfg.MaxConnIdleTime = 30 * time.Second
 	// Safe behind PgBouncer in transaction mode: cache statement
 	// descriptions client-side instead of server-side prepared statements
 	// (which a transaction-mode pooler can't pin to one backend connection).
